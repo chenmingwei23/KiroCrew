@@ -218,7 +218,8 @@ def _note_export(metrics_data: Any, result: Any) -> None:
     with _pending_lock:
         if _pending != pending:
             return
-        _confirmed = (day, confirmed | carried)
+        now_confirmed = _confirmed[1] if _confirmed[0] == day else frozenset()
+        _confirmed = (day, now_confirmed | carried)
         if not required <= _confirmed[1]:
             return
         _pending = None

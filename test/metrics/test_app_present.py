@@ -304,6 +304,23 @@ def test_app_rows_are_not_sent_again_while_the_arm_point_is_still_owed(wire, mon
     assert app_present.record_today() == 0
 
 
+def test_two_exporters_confirming_at_once_keep_both_confirmations(day, monkeypatch):
+    """A callback that finishes while another is between its read and its write is not erased."""
+    from opentelemetry.sdk.metrics.export import MetricExportResult
+
+    both = frozenset({fu.APP_PRESENT, fu.TIPS_ARM})
+    app_present._pending = ("2026-11-20", 0)
+    app_present._required = both
+
+    def other_exporter_lands_first(data, ns, wanted):
+        app_present._confirmed = ("2026-11-20", frozenset({fu.APP_PRESENT}))
+        return frozenset({fu.TIPS_ARM})
+
+    monkeypatch.setattr(app_present, "_carried_families", other_exporter_lands_first)
+    app_present._note_export(object(), MetricExportResult.SUCCESS)
+    assert _stamp() == "2026-11-20"
+
+
 def test_no_destination_stamps_at_once(day, rec, monkeypatch):
     """Without a network destination there is nothing to wait for: the old behavior."""
     monkeypatch.setattr("kiro_crew.metrics.provider.live_recorder_state", lambda: (True, False))
