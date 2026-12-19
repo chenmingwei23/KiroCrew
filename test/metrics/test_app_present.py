@@ -287,6 +287,23 @@ def test_an_install_with_no_apps_waits_for_an_export_to_carry_the_arm_point(wire
     assert _stamp() == "2026-11-20"
 
 
+def test_app_rows_are_not_sent_again_while_the_arm_point_is_still_owed(wire, monkeypatch):
+    """An export that carried the app rows but not the arm point keeps the day open for the arm point only."""
+    collector, flush, _ = wire
+    real_record = app_present.tips_arm.record
+    monkeypatch.setattr(app_present.tips_arm, "record", lambda: True)  # owed, but never emitted
+    assert app_present.record_today() == 3
+    flush()
+    assert _stamp() is None  # the arm point has not left the machine
+    monkeypatch.setattr(app_present.tips_arm, "record", real_record)
+    assert (
+        app_present.record_today() == 0
+    )  # the rows were carried: only the arm point is recorded again
+    flush()
+    assert _stamp() == "2026-11-20"
+    assert app_present.record_today() == 0
+
+
 def test_no_destination_stamps_at_once(day, rec, monkeypatch):
     """Without a network destination there is nothing to wait for: the old behavior."""
     monkeypatch.setattr("kiro_crew.metrics.provider.live_recorder_state", lambda: (True, False))

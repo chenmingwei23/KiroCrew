@@ -443,12 +443,11 @@ def test_an_export_carrying_only_the_arm_point_confirms_the_pass() -> None:
             types.SimpleNamespace(scope_metrics=[types.SimpleNamespace(metrics=[metric])])
         ]
     )
-    arm_only = frozenset({fu.TIPS_ARM})
-    assert app_present._carries_present(data, 5, arm_only) is True
-    assert app_present._carries_present(data, 11, arm_only) is False
-    # A pass that also recorded app rows is not confirmed by the arm point alone.
-    both = frozenset({fu.TIPS_ARM, fu.APP_PRESENT})
-    assert app_present._carries_present(data, 5, both) is False
+    arm = frozenset({fu.TIPS_ARM})
+    assert app_present._carried_families(data, 5, arm) == arm
+    assert app_present._carried_families(data, 11, arm) == frozenset()
+    # Only the families asked for are reported.
+    assert app_present._carried_families(data, 5, frozenset({fu.APP_PRESENT})) == frozenset()
 
 
 def test_the_arm_values_are_closed() -> None:
