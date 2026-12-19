@@ -450,6 +450,21 @@ def test_an_export_carrying_only_the_arm_point_confirms_the_pass() -> None:
     assert app_present._carried_families(data, 5, frozenset({fu.APP_PRESENT})) == frozenset()
 
 
+def test_the_arm_point_reports_whether_it_was_emitted(monkeypatch) -> None:
+    from kiro_crew.metrics import tips_arm
+
+    monkeypatch.setattr(beacon, "install_id", lambda create=True: _install_id("holdout"))
+    with (
+        patch("kiro_crew.config.loader.KiroCrewConfig.load", return_value=_cfg()),
+        patch("kiro_crew.metrics.feature_usage.record_tips_arm") as emit,
+    ):
+        assert tips_arm.record() is True
+    emit.assert_called_once_with("holdout")
+    # An unreadable config never breaks the pass, and the pass is told no point went out.
+    with patch("kiro_crew.config.loader.KiroCrewConfig.load", side_effect=OSError("unreadable")):
+        assert tips_arm.record() is False
+
+
 def test_the_arm_values_are_closed() -> None:
     assert fu.TIP_ARM_VALUES == (
         "treatment",
